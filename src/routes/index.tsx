@@ -1,7 +1,7 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { getPlaylist, type Channel, type Group, type PlaylistData } from "@/lib/playlist.functions";
-import { loadEpg, resolveProgrammes, type EpgData } from "@/lib/epg.functions";
+import { loadEpg, resolveProgrammes, withoutEnded, type EpgData } from "@/lib/epg.functions";
+import { readCache, writeCache } from "@/lib/cache";
 import { foldText, formatUpdatedAt, groupOptions, startViewTransition } from "@/lib/utils";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
@@ -9,25 +9,40 @@ import { GroupSection } from "@/components/GroupSection";
 import { LiveDot } from "@/components/LiveDot";
 import { SearchInput } from "@/components/SearchInput";
 import { ChannelScheduleSheet } from "@/components/ChannelScheduleSheet";
+import { ChannelSkeleton } from "@/components/ChannelSkeleton";
 
 function urlParam(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
 
 export default function Index() {
-  const [data, setData] = useState<PlaylistData | null>(null);
-  const [epg, setEpg] = useState<EpgData | null>(null);
+  // Start from the last saved list/guide (instant repeat visits), then refresh.
+  const [data, setData] = useState(() => readCache<PlaylistData>("playlist"));
+  const [epg, setEpg] = useState(() => {
+    const cached = readCache<EpgData>("epg");
+    return cached && withoutEnded(cached);
+  });
   const [isFetching, setIsFetching] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  const lastLoad = useRef(0);
   const loadData = async () => {
+    lastLoad.current = Date.now();
     setIsFetching(true);
     setError(null);
     // The guide is optional: it fills in when ready, a failure only leaves the
     // cards without EPG.
-    void loadEpg().then(setEpg, (err) => console.error("Error loading EPG:", err));
+    void loadEpg().then(
+      (fresh) => {
+        setEpg(fresh);
+        writeCache("epg", fresh);
+      },
+      (err) => console.error("Error loading EPG:", err),
+    );
     try {
-      setData(await getPlaylist());
+      const fresh = await getPlaylist();
+      setData(fresh);
+      writeCache("playlist", fresh);
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -37,6 +52,33 @@ export default function Index() {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  // Coming back to a tab left open for a while: refresh the list and guide.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoad.current > 5 * 60_000) {
+        loadData();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // "/" focuses the visible search box (like GitHub or YouTube).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest("input, textarea, [contenteditable='true']")) return;
+      const input = [...document.querySelectorAll<HTMLInputElement>('input[type="search"]')].find(
+        (el) => el.offsetParent,
+      );
+      if (!input) return;
+      e.preventDefault();
+      input.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   // Search and group live in the URL (?q=…&g=…) so a reload or a shared link keeps them.
@@ -52,7 +94,11 @@ export default function Index() {
   const [activeGroup, setActiveGroup] = useState<string | null>(() => urlParam("g"));
   /** Picks a group, or clears the filter when it is already active (null = all). */
   const selectGroup = (name: string | null) =>
-    startViewTransition(() => setActiveGroup((current) => (current === name ? null : name)));
+    startViewTransition(() => {
+      setActiveGroup((current) => (current === name ? null : name));
+      // The new group starts at the top, not wherever the old list was scrolled.
+      window.scrollTo({ top: 0 });
+    });
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -140,19 +186,20 @@ export default function Index() {
             </div>
           )}
 
-          {!data && !error && (
-            <div className="flex items-center justify-center gap-3 py-32 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm">Cargando playlist…</span>
-            </div>
-          )}
+          {!data && !error && <ChannelSkeleton />}
 
-          {error && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-5 text-sm">
-              <p className="font-semibold text-destructive">No se pudo cargar la lista.</p>
-              <p className="mt-1 text-muted-foreground">{error.message}</p>
-            </div>
-          )}
+          {error &&
+            (data ? (
+              // A refresh failed but the saved list is still useful: say so quietly.
+              <p className="mb-6 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-[12px] text-muted-foreground">
+                No se pudo actualizar la lista; se muestra la última guardada.
+              </p>
+            ) : (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-5 text-sm">
+                <p className="font-semibold text-destructive">No se pudo cargar la lista.</p>
+                <p className="mt-1 text-muted-foreground">{error.message}</p>
+              </div>
+            ))}
 
           {data && (
             <div className="space-y-10">
@@ -160,9 +207,19 @@ export default function Index() {
                 <GroupSection key={g.name} group={g} epg={epg} onOpenChannel={openChannel} />
               ))}
               {filtered.length === 0 && (
-                <p className="py-16 text-center text-sm text-muted-foreground">
-                  Sin resultados para “{query}”.
-                </p>
+                <div className="py-16 text-center text-sm text-muted-foreground">
+                  <p>{query ? `Sin resultados para “${query}”.` : "Sin canales en este grupo."}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setActiveGroup(null);
+                    }}
+                    className="mt-3 cursor-pointer rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground transition-colors hover:bg-secondary"
+                  >
+                    Quitar filtros
+                  </button>
+                </div>
               )}
             </div>
           )}

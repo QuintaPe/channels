@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Start the API requests while the JS bundle downloads; fetch() reuses them. -->
+    <link rel="preload" href="/api/playlist" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/api/epg" as="fetch" crossorigin="anonymous" />
     <title>SportStream</title>
     <meta
       name="description"

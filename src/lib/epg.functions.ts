@@ -58,6 +58,14 @@ export function trimEpg(epg: EpgData, channels: Channel[]): EpgData {
   };
 }
 
+/** Drops programmes that already ended (a cached guide can be hours old). */
+export function withoutEnded(epg: EpgData, now = Date.now()): EpgData {
+  const byChannel = Object.fromEntries(
+    Object.entries(epg.byChannel).map(([id, list]) => [id, list.filter((p) => p.stop > now)]),
+  );
+  return { ...epg, byChannel };
+}
+
 /** Browser side: the trimmed guide prepared by /api/epg (cached by the CDN). */
 export async function loadEpg(): Promise<EpgData> {
   const res = await fetch("/api/epg", { signal: AbortSignal.timeout(60_000) });

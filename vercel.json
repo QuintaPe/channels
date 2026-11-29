@@ -4,6 +4,35 @@
       "maxDuration": 60
     }
   },
+  "images": {
+    "sizes": [96],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 2592000,
+    "domains": [
+      "cdn-bgp.bluestacks.com",
+      "cdn.sincroguia.tv",
+      "cloudfront-eu-central-1.images.arcpublishing.com",
+      "encrypted-tbn0.gstatic.com",
+      "espnpressroom.com",
+      "hips.hearstapps.com",
+      "i.ibb.co",
+      "img.3cat.cat",
+      "img2.rtve.es",
+      "logos-world.net",
+      "pbs.twimg.com",
+      "r2.thesportsdb.com",
+      "raw.githubusercontent.com",
+      "rfef.es",
+      "static.wikia.nocookie.net",
+      "upload.wikimedia.org",
+      "www.adslzone.net",
+      "www.movistarplus.es",
+      "www.soyvisual.org",
+      "www.sportsvideo.org",
+      "www.vhv.rs",
+      "yt3.googleusercontent.com"
+    ]
+  },
   "rewrites": [
     {
       "source": "/canales_manifest.m3u",
