@@ -12,7 +12,7 @@ export function Sidebar({ activeGroup, selectGroup, data }: SidebarProps) {
   const { user } = useUser();
 
   return (
-    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-border bg-(--sidebar-bg)/60 px-3 py-5 lg:flex lg:flex-col">
+    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-border px-3 py-5 lg:flex lg:flex-col">
       <div className="flex-1 overflow-y-auto">
         <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Categorías

@@ -7,7 +7,7 @@ export function ChannelSkeleton() {
         {Array.from({ length: 9 }, (_, i) => (
           <div
             key={i}
-            className="h-[179px] animate-pulse rounded-lg border border-border bg-card"
+            className="h-[170px] animate-pulse rounded-lg border border-border bg-card"
           />
         ))}
       </div>

@@ -12,7 +12,8 @@ interface HeaderProps {
 export function Header({ query, setQuery, refetch, isFetching }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="flex h-14 items-center gap-4 px-4 sm:px-6 lg:px-8">
+      {/* Same width as the page below; on lg the logo lines up with the sidebar. */}
+      <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center gap-4 px-4 sm:px-6 lg:pl-3 lg:pr-8">
         <div className="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="" className="h-7 w-7 rounded-md ring-1 ring-primary/30" />
           <p className="font-display text-[13px] font-semibold tracking-tight text-foreground">

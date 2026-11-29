@@ -21,6 +21,7 @@ export const ChannelCard = memo(function ChannelCard({
 }: ChannelCardProps) {
   const [copied, setCopied] = useState(false);
   const acestreamUrl = `acestream://${channel.acestreamId}`;
+  const title = channelTitle(channel);
 
   const copy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -46,36 +47,32 @@ export const ChannelCard = memo(function ChannelCard({
       }}
       className="group relative flex cursor-pointer flex-col gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-primary/50 hover:bg-card/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <ChannelLogo
           src={channel.logo}
           alt={channel.name}
           className="rounded-md border border-border bg-background"
         />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[13px] font-semibold leading-tight tracking-tight text-foreground">
-            {channelTitle(channel)}
-          </h3>
-          <SignedIn>
-            <button
-              type="button"
-              className="mt-1 truncate font-mono text-[10.5px] text-muted-foreground/80 hover:text-foreground transition-colors text-left cursor-pointer flex items-center gap-1.5 max-w-full"
-              title={acestreamUrl}
-              onClick={copy}
-            >
-              <span className="truncate flex-1">{acestreamUrl}</span>
-              {copied ? (
-                <Check className="h-3.5 w-3.5 shrink-0 text-green-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 shrink-0" />
-              )}
-            </button>
-          </SignedIn>
-        </div>
-        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary" />
+        <h3 className="min-w-0 flex-1 self-center truncate text-[13px] font-semibold leading-tight tracking-tight text-foreground">
+          {title}
+        </h3>
+        <SignedIn>
+          <button
+            type="button"
+            onClick={copy}
+            title={copied ? "Copiado" : `Copiar ${acestreamUrl}`}
+            aria-label="Copiar enlace acestream"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+          </button>
+        </SignedIn>
+        <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground/40 transition-colors group-hover:text-primary" />
       </div>
 
-      <EpgBlock programmes={programmes} />
+      <div className="border-t border-border/60 pt-3">
+        <EpgBlock programmes={programmes} channelName={title} />
+      </div>
     </div>
   );
 });

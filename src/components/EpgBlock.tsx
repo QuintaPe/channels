@@ -1,49 +1,50 @@
 import { Clock } from "lucide-react";
 import { isLive, type Programme } from "@/lib/epg.functions";
-import { formatRemaining, formatTime } from "@/lib/utils";
+import { foldText, formatRemaining, formatTime } from "@/lib/utils";
 import { useNow } from "@/lib/useNow";
-import { LiveBadge } from "./LiveDot";
 
 interface EpgBlockProps {
   programmes: Programme[];
+  /** Channel title, to skip filler programmes that are just the channel's name. */
+  channelName: string;
 }
 
-export function EpgBlock({ programmes }: EpgBlockProps) {
+/** Now / next for a channel card. The progress bar already says "on air". */
+export function EpgBlock({ programmes, channelName }: EpgBlockProps) {
   const now = useNow();
 
   if (!programmes.length) {
-    return (
-      <div className="rounded-md border border-dashed border-border bg-secondary/40 px-2.5 py-2 text-[11px] text-muted-foreground">
-        Sin guía disponible
-      </div>
-    );
+    return <p className="text-[11px] text-muted-foreground">Sin guía disponible</p>;
   }
 
   const current = programmes.find((p) => isLive(p, now));
   const next = programmes.find((p) => p.start > now);
+  // Guides fill gaps with a programme named like the channel ("DAZN Baloncesto").
+  const isFiller = (p: Programme) => foldText(p.title) === foldText(channelName);
 
   const pct = current
     ? Math.min(100, Math.max(0, ((now - current.start) / (current.stop - current.start)) * 100))
     : 0;
 
   return (
-    <div className="space-y-1.5 rounded-md border border-border/70 bg-secondary/40 p-2.5">
+    <div className="space-y-2">
       {current ? (
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <LiveBadge />
-            <span className="whitespace-nowrap text-[10px] text-muted-foreground">
-              {formatTime(current.start)} – {formatTime(current.stop)} ·{" "}
-              <span className="text-foreground/80">{formatRemaining(current.stop, now)}</span>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 whitespace-nowrap text-[10.5px] text-muted-foreground">
+            <span>
+              {formatTime(current.start)} – {formatTime(current.stop)}
             </span>
+            <span className="text-foreground/80">{formatRemaining(current.stop, now)}</span>
           </div>
-          <p
-            className="mt-0.5 line-clamp-2 text-xs font-medium text-foreground"
-            title={current.desc || current.title}
-          >
-            {current.title}
-          </p>
-          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-background/60">
+          {!isFiller(current) && (
+            <p
+              className="line-clamp-2 text-xs font-medium text-foreground"
+              title={current.desc || current.title}
+            >
+              {current.title}
+            </p>
+          )}
+          <div className="h-1 overflow-hidden rounded-full bg-secondary">
             <div
               className="h-full rounded-full bg-primary transition-all"
               style={{ width: `${pct}%` }}
@@ -51,19 +52,15 @@ export function EpgBlock({ programmes }: EpgBlockProps) {
           </div>
         </div>
       ) : (
-        <div className="text-[11px] text-muted-foreground">Sin emisión actual</div>
+        <p className="text-[11px] text-muted-foreground">Sin emisión ahora</p>
       )}
-      {next && (
-        <div className="flex items-center gap-1.5 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
+      {next && !isFiller(next) && (
+        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Clock className="h-3 w-3 shrink-0" />
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="shrink-0 font-medium text-foreground/80">
-              {formatTime(next.start)}
-            </span>
-            <span className="truncate text-foreground/90" title={next.title}>
-              {next.title}
-            </span>
-          </div>
+          <span className="shrink-0 font-medium text-foreground/80">{formatTime(next.start)}</span>
+          <span className="truncate text-foreground/90" title={next.title}>
+            {next.title}
+          </span>
         </div>
       )}
     </div>
