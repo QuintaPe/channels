@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ClerkProvider } from "@clerk/clerk-react";
 import { esES } from "@clerk/localizations";
 import { clerkAppearance } from "@/lib/clerk-appearance";
@@ -25,12 +24,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       appearance={clerkAppearance}
       localization={esES}
     >
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      {/* Single page: Vercel rewrites every unknown path to index.html. */}
+      {window.location.pathname === "/" ? <Index /> : <NotFound />}
     </ClerkProvider>
   </React.StrictMode>,
 );

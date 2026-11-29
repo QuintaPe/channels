@@ -6,10 +6,9 @@ import { resolveProgrammes } from "@/lib/utils";
 interface GroupSectionProps {
   group: Group;
   epg: EpgData | null;
-  isSignedIn: boolean;
 }
 
-export function GroupSection({ group, epg, isSignedIn }: GroupSectionProps) {
+export function GroupSection({ group, epg }: GroupSectionProps) {
   return (
     <section>
       <div className="mb-4 flex items-end justify-between gap-3 border-b border-border pb-3">
@@ -39,12 +38,7 @@ export function GroupSection({ group, epg, isSignedIn }: GroupSectionProps) {
       </div>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
         {group.channels.map((c) => (
-          <ChannelCard
-            key={c.id}
-            channel={c}
-            programmes={resolveProgrammes(c, epg)}
-            isSignedIn={isSignedIn}
-          />
+          <ChannelCard key={c.id} channel={c} programmes={resolveProgrammes(c, epg)} />
         ))}
       </div>
     </section>

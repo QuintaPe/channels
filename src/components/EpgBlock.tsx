@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
-import { type Programme } from "@/lib/epg.functions";
+import { isLive, type Programme } from "@/lib/epg.functions";
 import { formatTime } from "@/lib/utils";
+import { useNow } from "@/lib/useNow";
 import { LiveDot } from "./LiveDot";
 
 interface EpgBlockProps {
@@ -9,12 +9,7 @@ interface EpgBlockProps {
 }
 
 export function EpgBlock({ programmes }: EpgBlockProps) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   if (!programmes.length) {
     return (
@@ -24,7 +19,7 @@ export function EpgBlock({ programmes }: EpgBlockProps) {
     );
   }
 
-  const current = programmes.find((p) => p.start <= now && p.stop > now);
+  const current = programmes.find((p) => isLive(p, now));
   const next = programmes.find((p) => p.start > now);
 
   const pct = current

@@ -1,11 +1,5 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-import { type Channel } from "./playlist.functions";
+import { type Channel, type PlaylistData } from "./playlist.functions";
 import { type EpgData, type Programme } from "./epg.functions";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
 
 export function formatTime(t: number): string {
   const d = new Date(t);
@@ -46,6 +40,16 @@ export function formatDayLabel(t: number): string {
 export function startViewTransition(update: () => void): void {
   if (document.startViewTransition) document.startViewTransition(update);
   else update();
+}
+
+export type GroupOption = { name: string | null; label: string; count: number };
+
+/** "Todos" (name null) followed by every group, for the group filters. */
+export function groupOptions(data: PlaylistData): GroupOption[] {
+  return [
+    { name: null, label: "Todos", count: data.totalChannels },
+    ...data.groups.map((g) => ({ name: g.name, label: g.name, count: g.channels.length })),
+  ];
 }
 
 /** tvg-id is the clean channel name; the M3U name carries quality tags ("720p *"). */

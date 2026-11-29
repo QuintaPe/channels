@@ -1,6 +1,6 @@
-import { Search, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "./SearchInput";
 
 interface HeaderProps {
   query: string;
@@ -21,15 +21,7 @@ export function Header({ query, setQuery, refetch, isFetching }: HeaderProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-3">
-          <div className="relative hidden md:block">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar canal, tvg-id o hash"
-              className="h-9 w-80 border-border bg-secondary/60 pl-8 text-[13px] placeholder:text-muted-foreground/60"
-            />
-          </div>
+          <SearchInput value={query} onChange={setQuery} compact className="hidden md:block" />
           <button
             type="button"
             onClick={refetch}

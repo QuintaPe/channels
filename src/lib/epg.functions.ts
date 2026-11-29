@@ -18,6 +18,10 @@ export type EpgData = {
   aliases: Record<string, string>;
 };
 
+export function isLive(p: Programme, now: number): boolean {
+  return p.start <= now && p.stop > now;
+}
+
 function parseXmltvTime(s: string): number {
   // Format: "20260523140000 +0200" or "20260523140000"
   const m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-]\d{2})(\d{2}))?/);

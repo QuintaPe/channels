@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Copy, ChevronRight } from "lucide-react";
+import { SignedIn } from "@clerk/clerk-react";
 import { type Channel } from "@/lib/playlist.functions";
 import { type Programme } from "@/lib/epg.functions";
 import { channelTitle } from "@/lib/utils";
@@ -10,10 +11,9 @@ import { ChannelScheduleSheet } from "./ChannelScheduleSheet";
 interface ChannelCardProps {
   channel: Channel;
   programmes: Programme[];
-  isSignedIn: boolean;
 }
 
-export function ChannelCard({ channel, programmes, isSignedIn }: ChannelCardProps) {
+export function ChannelCard({ channel, programmes }: ChannelCardProps) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const acestreamUrl = `acestream://${channel.acestreamId}`;
@@ -53,7 +53,7 @@ export function ChannelCard({ channel, programmes, isSignedIn }: ChannelCardProp
             <h3 className="truncate text-[13px] font-semibold leading-tight tracking-tight text-foreground">
               {channelTitle(channel)}
             </h3>
-            {isSignedIn && (
+            <SignedIn>
               <button
                 type="button"
                 className="mt-1 truncate font-mono text-[10.5px] text-muted-foreground/80 hover:text-foreground transition-colors text-left cursor-pointer flex items-center gap-1.5 max-w-full"
@@ -67,7 +67,7 @@ export function ChannelCard({ channel, programmes, isSignedIn }: ChannelCardProp
                   <Copy className="h-3.5 w-3.5 shrink-0" />
                 )}
               </button>
-            )}
+            </SignedIn>
           </div>
           <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary" />
         </div>

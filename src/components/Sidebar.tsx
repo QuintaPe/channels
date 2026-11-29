@@ -1,5 +1,6 @@
 import { SignInButton, SignedIn, SignedOut, useUser, UserButton } from "@clerk/clerk-react";
 import { type PlaylistData } from "@/lib/playlist.functions";
+import { groupOptions } from "@/lib/utils";
 
 interface SidebarProps {
   activeGroup: string | null;
@@ -17,42 +18,22 @@ export function Sidebar({ activeGroup, selectGroup, data }: SidebarProps) {
           Categorías
         </p>
         <nav className="mt-3 space-y-0.5">
-          <button
-            type="button"
-            onClick={() => selectGroup(null)}
-            className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
-              activeGroup === null
-                ? "bg-secondary text-foreground"
-                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            }`}
-          >
-            <span className="font-medium">Todos</span>
-            {data && (
-              <span className="font-mono text-[10.5px] text-muted-foreground">
-                {data.totalChannels}
-              </span>
-            )}
-          </button>
-          {data?.groups.map((g) => {
-            const active = activeGroup === g.name;
-            return (
+          {data &&
+            groupOptions(data).map((g) => (
               <button
-                key={g.name}
+                key={g.name ?? ""}
                 type="button"
                 onClick={() => selectGroup(g.name)}
-                className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
-                  active
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                  activeGroup === g.name
                     ? "bg-secondary text-foreground"
                     : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                 }`}
               >
-                <span className="truncate">{g.name}</span>
-                <span className="font-mono text-[10.5px] text-muted-foreground">
-                  {g.channels.length}
-                </span>
+                <span className={g.name === null ? "font-medium" : "truncate"}>{g.label}</span>
+                <span className="font-mono text-[10.5px] text-muted-foreground">{g.count}</span>
               </button>
-            );
-          })}
+            ))}
         </nav>
       </div>
 
