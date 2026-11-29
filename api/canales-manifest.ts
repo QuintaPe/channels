@@ -4,14 +4,16 @@ import { resolveM3uContentType } from "../src/lib/m3u-response.js";
 
 const ROBOTS = "noindex, nofollow, noarchive, nosnippet, noimageindex";
 
+function queryString(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
-    const ipParam = req.query.ip;
-    const ipOverride = typeof ipParam === "string" ? ipParam : undefined;
-    const portParam = req.query.port;
-    const portOverride = typeof portParam === "string" ? portParam : undefined;
-    const useProxy = req.query.proxy === "1" || req.query.proxy === "true";
-    const content = await fetchM3uManifest(ipOverride, portOverride, useProxy);
+    const content = await fetchM3uManifest({
+      ip: queryString(req.query.ip),
+      pid: queryString(req.query.pid),
+    });
 
     res.setHeader("Content-Type", resolveM3uContentType(req.headers.accept, req.query.view));
     res.setHeader("Cache-Control", "public, max-age=300");

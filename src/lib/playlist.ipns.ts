@@ -176,64 +176,49 @@ async function fetchIpnsFile(path: string, isValid: Validator = isM3u): Promise<
 }
 
 /**
- * Replaces the AceStream engine host and/or port baked into the playlist
- * (defaults to 127.0.0.1:6878). The port is only swapped on whichever host
- * ends up in the text, so it works whether or not ipOverride was given.
+ * Replaces the AceStream engine host baked into the playlist (defaults to 127.0.0.1).
  */
-function applyHostOverrides(text: string, ipOverride?: string, portOverride?: string): string {
-  if (ipOverride) {
-    text = text.replace(/127\.0\.0\.1/g, ipOverride);
-  }
-  if (portOverride) {
-    const host = ipOverride ?? "127.0.0.1";
-    const escapedHost = host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    text = text.replace(new RegExp(`(${escapedHost}):\\d+`, "g"), `$1:${portOverride}`);
-  }
-  return text;
+function applyHostOverride(text: string, ipOverride?: string): string {
+  return ipOverride ? text.replace(/127\.0\.0\.1/g, ipOverride) : text;
 }
 
 /**
- * Rewrites direct-engine stream links (/ace/getstream?id=HASH) to the route
- * HTTPAceProxy expects instead (/content_id/HASH/stream.ts).
+ * Appends a player id (&pid=...) to every engine stream link. The engine keys
+ * playback sessions by client IP; behind NAT (e.g. Docker Desktop) every device
+ * shares one IP, so without a distinct pid each player stops the other's stream.
  */
-function applyProxyFormat(text: string): string {
+function applyPid(text: string, pid?: string): string {
+  if (!pid) return text;
+  const encoded = encodeURIComponent(pid);
   return text.replace(
-    /\/ace\/(?:getstream|manifest\.m3u8)\?id=([a-fA-F0-9]+)/g,
-    "/content_id/$1/stream.ts",
+    /(\/ace\/(?:getstream|manifest\.m3u8)\?id=[a-fA-F0-9]+)/g,
+    `$1&pid=${encoded}`,
   );
+}
+
+function applyStreamOptions(text: string, options: StreamUrlOptions): string {
+  return applyPid(applyHostOverride(text, options.ip), options.pid);
+}
+
+export interface StreamUrlOptions {
+  ip?: string;
+  pid?: string;
 }
 
 /**
  * Fetches the raw M3U content without any transformations
  */
-export async function fetchM3uRaw(
-  ipOverride?: string,
-  portOverride?: string,
-  useProxy?: boolean,
-): Promise<string> {
-  let text = await fetchIpnsFile("hashes.m3u");
-  text = applyHostOverrides(text, ipOverride, portOverride);
-  if (useProxy) {
-    text = applyProxyFormat(text);
-  }
-  return text;
+export async function fetchM3uRaw(options: StreamUrlOptions = {}): Promise<string> {
+  const text = await fetchIpnsFile("hashes.m3u");
+  return applyStreamOptions(text, options);
 }
 
 /**
  * Fetches the M3U manifest and replaces all "getstream" URLs with "manifest.m3u8"
  */
-export async function fetchM3uManifest(
-  ipOverride?: string,
-  portOverride?: string,
-  useProxy?: boolean,
-): Promise<string> {
-  let text = await fetchIpnsFile("hashes.m3u");
-  text = text.replace(/getstream/g, "manifest.m3u8");
-  text = applyHostOverrides(text, ipOverride, portOverride);
-  if (useProxy) {
-    text = applyProxyFormat(text);
-  }
-  return text;
+export async function fetchM3uManifest(options: StreamUrlOptions = {}): Promise<string> {
+  const text = (await fetchIpnsFile("hashes.m3u")).replace(/getstream/g, "manifest.m3u8");
+  return applyStreamOptions(text, options);
 }
 
 /**

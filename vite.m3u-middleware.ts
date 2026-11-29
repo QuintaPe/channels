@@ -1,7 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Connect } from "vite";
 import { resolveM3uContentType } from "./src/lib/m3u-response";
-import { fetchAcestreamPlaylist, fetchM3uManifest, fetchM3uRaw } from "./src/lib/playlist.ipns";
+import {
+  fetchAcestreamPlaylist,
+  fetchM3uManifest,
+  fetchM3uRaw,
+  type StreamUrlOptions,
+} from "./src/lib/playlist.ipns";
 
 const ROBOTS = "noindex, nofollow, noarchive, nosnippet, noimageindex";
 
@@ -13,16 +18,14 @@ function getQueryParams(req: IncomingMessage): URLSearchParams {
 async function serveM3u(
   req: IncomingMessage,
   res: ServerResponse,
-  fetcher: (ip?: string, port?: string, useProxy?: boolean) => Promise<string>,
+  fetcher: (options: StreamUrlOptions) => Promise<string>,
 ): Promise<void> {
   try {
     const params = getQueryParams(req);
-    const proxyParam = params.get("proxy");
-    const content = await fetcher(
-      params.get("ip") ?? undefined,
-      params.get("port") ?? undefined,
-      proxyParam === "1" || proxyParam === "true",
-    );
+    const content = await fetcher({
+      ip: params.get("ip") || undefined,
+      pid: params.get("pid") || undefined,
+    });
     res.statusCode = 200;
     res.setHeader(
       "Content-Type",
