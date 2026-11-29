@@ -110,6 +110,11 @@ export default function Index() {
     }
   }, [activeGroup, deferredQuery]);
 
+  // Tab title follows the filters: "dazn · FORMULA 1 · SportStream".
+  useEffect(() => {
+    document.title = [deferredQuery.trim(), activeGroup, "SportStream"].filter(Boolean).join(" · ");
+  }, [activeGroup, deferredQuery]);
+
   const filtered = useMemo<Group[]>(() => {
     if (!data) return [];
     const q = foldText(deferredQuery.trim());

@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import { isLive, type Programme } from "@/lib/epg.functions";
-import { formatTime } from "@/lib/utils";
+import { formatRemaining, formatTime } from "@/lib/utils";
 import { useNow } from "@/lib/useNow";
 import { LiveBadge } from "./LiveDot";
 
@@ -32,8 +32,9 @@ export function EpgBlock({ programmes }: EpgBlockProps) {
         <div>
           <div className="flex items-center justify-between gap-2">
             <LiveBadge />
-            <span className="text-[10px] text-muted-foreground">
-              {formatTime(current.start)} – {formatTime(current.stop)}
+            <span className="whitespace-nowrap text-[10px] text-muted-foreground">
+              {formatTime(current.start)} – {formatTime(current.stop)} ·{" "}
+              <span className="text-foreground/80">{formatRemaining(current.stop, now)}</span>
             </span>
           </div>
           <p

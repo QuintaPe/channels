@@ -4,6 +4,14 @@ export function formatTime(t: number): string {
   return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+/** "quedan 25 min", "quedan 1 h 10 min" until `stop`. */
+export function formatRemaining(stop: number, now: number): string {
+  const minutes = Math.max(1, Math.ceil((stop - now) / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `quedan ${h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`}`;
+}
+
 /** Calendar days from today to `t` (0 today, -1 yesterday, 1 tomorrow). */
 function daysFromToday(t: number): number {
   const day = new Date(t).setHours(0, 0, 0, 0);
