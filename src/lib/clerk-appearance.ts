@@ -1,6 +1,21 @@
 import { dark, experimental_createTheme } from "@clerk/themes";
 
-const modalRadius = "var(--radius-lg)";
+const radius = "var(--radius-lg)";
+const maxHeight = "min(720px, calc(100dvh - 2rem))";
+const fontSans = '"Figtree", ui-sans-serif, system-ui, sans-serif';
+const fontDisplay = '"Outfit", ui-sans-serif, system-ui, sans-serif';
+
+/** Rounded box that clips its children (fixes square corners bleeding through). */
+const clipped = { borderRadius: radius, overflow: "hidden" } as const;
+const column = { display: "flex", flexDirection: "column" } as const;
+const scrollable = {
+  flex: "1 1 auto",
+  minHeight: 0,
+  overflowY: "auto",
+  overflowX: "hidden",
+} as const;
+/** Dark brand icons that are unreadable on the dark theme. */
+const inverted = { filter: "invert(1)" } as const;
 
 /** Clerk appearance aligned with SportStream's Charcoal & Ember design system. */
 export const clerkAppearance = experimental_createTheme({
@@ -22,64 +37,38 @@ export const clerkAppearance = experimental_createTheme({
     colorPrimary: "var(--primary)",
     colorPrimaryForeground: "var(--primary-foreground)",
     colorRing: "var(--ring)",
-    borderRadius: modalRadius,
-    fontFamily: '"Figtree", ui-sans-serif, system-ui, sans-serif',
-    fontFamilyButtons: '"Figtree", ui-sans-serif, system-ui, sans-serif',
+    borderRadius: radius,
+    fontFamily: fontSans,
+    fontFamilyButtons: fontSans,
   },
   elements: {
-    rootBox: {
-      maxHeight: "min(720px, calc(100dvh - 2rem))",
-    },
+    rootBox: { maxHeight },
     cardBox: {
-      borderRadius: modalRadius,
-      overflow: "hidden",
+      ...clipped,
+      maxHeight,
       isolation: "isolate",
       boxShadow: "var(--shadow-card)",
       border: "1px solid var(--border)",
-      maxHeight: "min(720px, calc(100dvh - 2rem))",
     },
-    card: {
-      borderRadius: modalRadius,
-      overflow: "hidden",
-      maxHeight: "min(720px, calc(100dvh - 2rem))",
-      display: "flex",
-      flexDirection: "column",
-    },
+    card: { ...clipped, ...column, maxHeight },
     modalContent: {
-      borderRadius: modalRadius,
-      overflow: "hidden",
+      ...clipped,
+      ...column,
+      maxHeight,
       backgroundColor: "var(--card)",
       border: "none",
-      maxHeight: "min(720px, calc(100dvh - 2rem))",
-      display: "flex",
-      flexDirection: "column",
     },
-    scrollBox: {
-      flex: "1 1 auto",
-      minHeight: 0,
-      overflowY: "auto",
-      overflowX: "hidden",
-    },
-    pageScrollBox: {
-      flex: "1 1 auto",
-      minHeight: 0,
-      overflowY: "auto",
-      overflowX: "hidden",
-    },
+    scrollBox: scrollable,
+    pageScrollBox: scrollable,
     navbar: {
+      overflow: "hidden",
       backgroundColor: "var(--card)",
-      borderTopLeftRadius: modalRadius,
+      borderTopLeftRadius: radius,
       borderBottom: "1px solid var(--border)",
       marginRight: "0",
-      overflow: "hidden",
     },
-    navbarButton: {
-      color: "var(--foreground)",
-    },
-    headerTitle: {
-      fontFamily: '"Outfit", ui-sans-serif, system-ui, sans-serif',
-      fontWeight: "600",
-    },
+    navbarButton: { color: "var(--foreground)" },
+    headerTitle: { fontFamily: fontDisplay, fontWeight: "600" },
     formFieldInput: {
       backgroundColor: "var(--input)",
       borderColor: "var(--border)",
@@ -95,34 +84,21 @@ export const clerkAppearance = experimental_createTheme({
       border: "1px solid var(--border)",
       color: "var(--foreground)",
     },
-    dividerLine: {
-      backgroundColor: "var(--border)",
-    },
-    dividerText: {
-      color: "var(--muted-foreground)",
-    },
-    footerActionLink: {
-      color: "var(--primary)",
-    },
+    dividerLine: { backgroundColor: "var(--border)" },
+    dividerText: { color: "var(--muted-foreground)" },
+    footerActionLink: { color: "var(--primary)" },
     userButtonPopoverCard: {
+      ...clipped,
       backgroundColor: "var(--popover)",
       border: "1px solid var(--border)",
-      borderRadius: modalRadius,
-      overflow: "hidden",
       boxShadow: "var(--shadow-card)",
     },
-    userButtonPopoverActionButton: {
-      color: "var(--foreground)",
-    },
-    userButtonPopoverActionButtonIcon: {
-      color: "var(--muted-foreground)",
-    },
-    userPreviewMainIdentifier: {
-      fontFamily: '"Outfit", ui-sans-serif, system-ui, sans-serif',
-    },
-    providerIcon__apple: { filter: "invert(1)" },
-    providerIcon__github: { filter: "invert(1)" },
-    providerIcon__okx_wallet: { filter: "invert(1)" },
-    providerIcon__vercel: { filter: "invert(1)" },
+    userButtonPopoverActionButton: { color: "var(--foreground)" },
+    userButtonPopoverActionButtonIcon: { color: "var(--muted-foreground)" },
+    userPreviewMainIdentifier: { fontFamily: fontDisplay },
+    providerIcon__apple: inverted,
+    providerIcon__github: inverted,
+    providerIcon__okx_wallet: inverted,
+    providerIcon__vercel: inverted,
   },
 });

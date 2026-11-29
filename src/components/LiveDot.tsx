@@ -7,3 +7,13 @@ export function LiveDot() {
     </span>
   );
 }
+
+/** Small "EN DIRECTO" label with the pulsing dot. */
+export function LiveBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
+      <LiveDot />
+      En directo
+    </span>
+  );
+}

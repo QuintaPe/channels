@@ -2,38 +2,33 @@ import { type Channel, type PlaylistData } from "./playlist.functions";
 import { type EpgData, type Programme } from "./epg.functions";
 
 export function formatTime(t: number): string {
-  const d = new Date(t);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function sameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
+/** Calendar days from today to `t` (0 today, -1 yesterday, 1 tomorrow). */
+function daysFromToday(t: number): number {
+  const day = new Date(t).setHours(0, 0, 0, 0);
+  const today = new Date().setHours(0, 0, 0, 0);
+  return Math.round((day - today) / 86_400_000);
 }
 
 /** "hoy a las 10:00", "ayer a las 10:00" or "18 sep a las 10:00". */
 export function formatUpdatedAt(t: number): string {
-  const d = new Date(t);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  const time = formatTime(t);
-  if (sameDay(d, today)) return `hoy a las ${time}`;
-  if (sameDay(d, yesterday)) return `ayer a las ${time}`;
-  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })} a las ${time}`;
+  const days = daysFromToday(t);
+  const day =
+    days === 0
+      ? "hoy"
+      : days === -1
+        ? "ayer"
+        : new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });
+  return `${day} a las ${formatTime(t)}`;
 }
 
 export function formatDayLabel(t: number): string {
-  const d = new Date(t);
-  const today = new Date();
-  const tomorrow = new Date();
-  tomorrow.setDate(today.getDate() + 1);
-  if (sameDay(d, today)) return "Hoy";
-  if (sameDay(d, tomorrow)) return "Mañana";
-  return d.toLocaleDateString([], { weekday: "long", day: "2-digit", month: "short" });
+  const days = daysFromToday(t);
+  if (days === 0) return "Hoy";
+  if (days === 1) return "Mañana";
+  return new Date(t).toLocaleDateString([], { weekday: "long", day: "2-digit", month: "short" });
 }
 
 /** Runs a state update inside a View Transition when the browser supports it. */

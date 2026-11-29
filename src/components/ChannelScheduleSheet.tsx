@@ -6,7 +6,7 @@ import { isLive, type Programme } from "@/lib/epg.functions";
 import { channelTitle, formatDayLabel, formatTime } from "@/lib/utils";
 import { useNow } from "@/lib/useNow";
 import { ChannelLogo } from "./ChannelLogo";
-import { LiveDot } from "./LiveDot";
+import { LiveBadge } from "./LiveDot";
 
 interface ChannelScheduleSheetProps {
   open: boolean;
@@ -87,12 +87,7 @@ export function ChannelScheduleSheet({
                           <span className="font-mono text-muted-foreground">
                             {formatTime(p.start)} – {formatTime(p.stop)}
                           </span>
-                          {live && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                              <LiveDot />
-                              En directo
-                            </span>
-                          )}
+                          {live && <LiveBadge />}
                         </div>
                         <p className="mt-1 text-sm font-medium text-foreground">{p.title}</p>
                         {p.desc && <p className="mt-1 text-xs text-muted-foreground">{p.desc}</p>}

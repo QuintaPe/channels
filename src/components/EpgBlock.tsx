@@ -2,7 +2,7 @@ import { Clock } from "lucide-react";
 import { isLive, type Programme } from "@/lib/epg.functions";
 import { formatTime } from "@/lib/utils";
 import { useNow } from "@/lib/useNow";
-import { LiveDot } from "./LiveDot";
+import { LiveBadge } from "./LiveDot";
 
 interface EpgBlockProps {
   programmes: Programme[];
@@ -31,10 +31,7 @@ export function EpgBlock({ programmes }: EpgBlockProps) {
       {current ? (
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
-              <LiveDot />
-              En directo
-            </span>
+            <LiveBadge />
             <span className="text-[10px] text-muted-foreground">
               {formatTime(current.start)} – {formatTime(current.stop)}
             </span>

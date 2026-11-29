@@ -1,7 +1,7 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Connect } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { serveM3u, servePlaylist } from "./src/lib/m3u-response";
 
 /** Same routes Vercel serves from /api (see vercel.json), for `vite dev` / `vite preview`. */
@@ -14,10 +14,11 @@ const apiRoutes: Connect.NextHandleFunction = (req, res, next) => {
 };
 
 export default defineConfig({
+  // Same "@/*" alias as tsconfig.json paths.
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [
     react(),
     tailwindcss(),
-    tsconfigPaths(),
     {
       name: "api-routes",
       configureServer: (server) => void server.middlewares.use(apiRoutes),
