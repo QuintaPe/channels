@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { getEpg, trimEpg } from "./epg.functions.js";
+import { parsePlaylist } from "./playlist.functions.js";
 import { fetchAcestreamPlaylist, fetchM3uManifest, fetchM3uRaw } from "./playlist.ipns.js";
 
 const ROBOTS = "noindex, nofollow, noarchive, nosnippet, noimageindex";
@@ -69,5 +71,23 @@ export async function servePlaylist(res: ServerResponse): Promise<void> {
   } catch (error) {
     console.error("playlist:", error);
     sendError(res, "No se pudo cargar la lista");
+  }
+}
+
+/**
+ * Sirve /api/epg: la guía ya recortada a los canales de la lista (unos cientos
+ * de KB en lugar de los ~35 MB del XMLTV). La CDN la guarda 30 min.
+ */
+export async function serveEpg(res: ServerResponse): Promise<void> {
+  try {
+    const [{ text, generatedAt }, epg] = await Promise.all([fetchAcestreamPlaylist(), getEpg()]);
+    const channels = parsePlaylist(text, generatedAt).groups.flatMap((g) => g.channels);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
+    res.end(JSON.stringify(trimEpg(epg, channels)));
+  } catch (error) {
+    console.error("epg:", error);
+    sendError(res, "No se pudo cargar la guía");
   }
 }

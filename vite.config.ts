@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Connect } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { serveM3u, servePlaylist } from "./src/lib/m3u-response";
+import { serveEpg, serveM3u, servePlaylist } from "./src/lib/server";
 
 /** Same routes Vercel serves from /api (see vercel.json), for `vite dev` / `vite preview`. */
 const apiRoutes: Connect.NextHandleFunction = (req, res, next) => {
@@ -10,6 +10,7 @@ const apiRoutes: Connect.NextHandleFunction = (req, res, next) => {
   if (path === "/canales.m3u") void serveM3u(req, res, "raw");
   else if (path === "/canales_manifest.m3u") void serveM3u(req, res, "manifest");
   else if (path === "/api/playlist") void servePlaylist(res);
+  else if (path === "/api/epg") void serveEpg(res);
   else next();
 };
 

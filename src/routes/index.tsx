@@ -1,15 +1,18 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { getPlaylist, type Channel, type Group, type PlaylistData } from "@/lib/playlist.functions";
-import { type EpgData } from "@/lib/epg.functions";
-import { loadEpg } from "@/lib/epg.client";
-import { formatUpdatedAt, groupOptions, resolveProgrammes, startViewTransition } from "@/lib/utils";
+import { loadEpg, resolveProgrammes, type EpgData } from "@/lib/epg.functions";
+import { foldText, formatUpdatedAt, groupOptions, startViewTransition } from "@/lib/utils";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { GroupSection } from "@/components/GroupSection";
 import { LiveDot } from "@/components/LiveDot";
 import { SearchInput } from "@/components/SearchInput";
 import { ChannelScheduleSheet } from "@/components/ChannelScheduleSheet";
+
+function urlParam(name: string): string | null {
+  return new URLSearchParams(window.location.search).get(name);
+}
 
 export default function Index() {
   const [data, setData] = useState<PlaylistData | null>(null);
@@ -20,8 +23,8 @@ export default function Index() {
   const loadData = async () => {
     setIsFetching(true);
     setError(null);
-    // The guide is optional and slower (~35 MB): it fills in when ready, a failure
-    // only leaves the cards without EPG.
+    // The guide is optional: it fills in when ready, a failure only leaves the
+    // cards without EPG.
     void loadEpg().then(setEpg, (err) => console.error("Error loading EPG:", err));
     try {
       setData(await getPlaylist());
@@ -36,7 +39,8 @@ export default function Index() {
     loadData();
   }, []);
 
-  const [query, setQuery] = useState("");
+  // Search and group live in the URL (?q=…&g=…) so a reload or a shared link keeps them.
+  const [query, setQuery] = useState(() => urlParam("q") ?? "");
   // The input updates at once; filtering the list follows at lower priority.
   const deferredQuery = useDeferredValue(query);
   const [selected, setSelected] = useState<Channel | null>(null);
@@ -45,26 +49,38 @@ export default function Index() {
     setSelected(channel);
     setSheetOpen(true);
   }, []);
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  const [activeGroup, setActiveGroup] = useState<string | null>(() => urlParam("g"));
   /** Picks a group, or clears the filter when it is already active (null = all). */
   const selectGroup = (name: string | null) =>
     startViewTransition(() => setActiveGroup((current) => (current === name ? null : name)));
 
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeGroup) params.set("g", activeGroup);
+    if (deferredQuery.trim()) params.set("q", deferredQuery.trim());
+    const search = params.size ? `?${params}` : "";
+    if (search !== window.location.search) {
+      window.history.replaceState(null, "", `${window.location.pathname}${search}`);
+    }
+  }, [activeGroup, deferredQuery]);
+
   const filtered = useMemo<Group[]>(() => {
     if (!data) return [];
-    const q = deferredQuery.trim().toLowerCase();
+    const q = foldText(deferredQuery.trim());
     return data.groups
       .filter((g) => (activeGroup ? g.name === activeGroup : true))
       .map((g) => ({
         ...g,
-        channels: q
-          ? g.channels.filter(
-              (c) =>
-                c.name.toLowerCase().includes(q) ||
-                c.tvgId.toLowerCase().includes(q) ||
-                c.acestreamId.toLowerCase().includes(q),
-            )
-          : g.channels,
+        // A query that matches the group name ("formula") keeps the whole group.
+        channels:
+          q && !foldText(g.name).includes(q)
+            ? g.channels.filter(
+                (c) =>
+                  foldText(c.name).includes(q) ||
+                  foldText(c.tvgId).includes(q) ||
+                  c.acestreamId.toLowerCase().includes(q),
+              )
+            : g.channels,
       }))
       .filter((g) => g.channels.length > 0);
   }, [data, deferredQuery, activeGroup]);

@@ -23,17 +23,19 @@ function attr(line: string, key: string): string {
   return line.match(new RegExp(`${key}="([^"]*)"`))?.[1] ?? "";
 }
 
-/**
- * Parses /api/playlist: optional `#EXTGRP` lines (group order and logo), then
- * `#EXTINF` + `acestream://HASH` pairs. Groups keep their first-seen order.
- */
 export async function getPlaylist(): Promise<PlaylistData> {
   const res = await fetch("/api/playlist", { signal: AbortSignal.timeout(45_000) });
   if (!res.ok) {
     throw new Error(`No se pudo cargar la lista (${res.status})`);
   }
-  const generatedAt = res.headers.get("X-Playlist-Generated");
+  return parsePlaylist(await res.text(), res.headers.get("X-Playlist-Generated"));
+}
 
+/**
+ * Parses the acestream M3U: optional `#EXTGRP` lines (group order and logo), then
+ * `#EXTINF` + `acestream://HASH` pairs. Groups keep their first-seen order.
+ */
+export function parsePlaylist(text: string, generatedAt: string | null): PlaylistData {
   const groups = new Map<string, Group>();
   const groupNamed = (name: string) => {
     let group = groups.get(name);
@@ -44,7 +46,7 @@ export async function getPlaylist(): Promise<PlaylistData> {
   let pending: { channel: Channel; group: string } | null = null;
   let totalChannels = 0;
 
-  for (const raw of (await res.text()).split(/\r?\n/)) {
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (line.startsWith("#EXTGRP:")) {
       const name = attr(line, "group-title");

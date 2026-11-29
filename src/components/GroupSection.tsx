@@ -2,7 +2,7 @@ import { memo } from "react";
 import { type Channel, type Group } from "@/lib/playlist.functions";
 import { type EpgData } from "@/lib/epg.functions";
 import { ChannelCard } from "./ChannelCard";
-import { resolveProgrammes } from "@/lib/utils";
+import { resolveProgrammes } from "@/lib/epg.functions";
 
 interface GroupSectionProps {
   group: Group;
@@ -17,7 +17,7 @@ export const GroupSection = memo(function GroupSection({
   onOpenChannel,
 }: GroupSectionProps) {
   return (
-    <section>
+    <section className="[contain-intrinsic-size:auto_640px] [content-visibility:auto]">
       <div className="mb-4 flex items-end justify-between gap-3 border-b border-border pb-3">
         <div className="flex items-center gap-3">
           {group.logo ? (

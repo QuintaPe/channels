@@ -1,5 +1,4 @@
 import { type Channel, type PlaylistData } from "./playlist.functions";
-import { type EpgData, type Programme } from "./epg.functions";
 
 export function formatTime(t: number): string {
   return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -31,6 +30,14 @@ export function formatDayLabel(t: number): string {
   return new Date(t).toLocaleDateString([], { weekday: "long", day: "2-digit", month: "short" });
 }
 
+/** Lowercase without accents, for search ("Fórmula" matches "formula"). */
+export function foldText(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 /** Runs a state update inside a View Transition when the browser supports it. */
 export function startViewTransition(update: () => void): void {
   if (document.startViewTransition) document.startViewTransition(update);
@@ -50,24 +57,4 @@ export function groupOptions(data: PlaylistData): GroupOption[] {
 /** tvg-id is the clean channel name; the M3U name carries quality tags ("720p *"). */
 export function channelTitle(channel: Channel): string {
   return channel.tvgId || channel.name;
-}
-
-/** Shared empty result so memoized cards see the same reference every time. */
-const NO_PROGRAMMES: Programme[] = [];
-
-export function resolveProgrammes(channel: Channel, epg: EpgData | null): Programme[] {
-  if (!epg) return NO_PROGRAMMES;
-  const candidates: string[] = [];
-  if (channel.tvgId) candidates.push(channel.tvgId);
-  // strip quality suffixes like "DAZN 1 720p **" -> "DAZN 1"
-  const base = channel.name.replace(/\s+(?:\d{3,4}p|HD|SD|FHD|UHD).*$/i, "").trim();
-  if (base) candidates.push(base);
-  candidates.push(channel.name);
-  for (const c of candidates) {
-    const direct = epg.byChannel[c];
-    if (direct?.length) return direct;
-    const aliased = epg.aliases[c.toLowerCase()];
-    if (aliased && epg.byChannel[aliased]?.length) return epg.byChannel[aliased];
-  }
-  return NO_PROGRAMMES;
 }
