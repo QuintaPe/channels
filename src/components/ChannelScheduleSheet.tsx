@@ -22,7 +22,7 @@ export function ChannelScheduleSheet({
   channel,
   programmes,
 }: ChannelScheduleSheetProps) {
-  const now = useNow(open);
+  const now = useNow();
 
   const byDay = useMemo(() => {
     const map = new Map<string, Programme[]>();

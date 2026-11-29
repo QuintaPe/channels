@@ -52,8 +52,11 @@ export function channelTitle(channel: Channel): string {
   return channel.tvgId || channel.name;
 }
 
+/** Shared empty result so memoized cards see the same reference every time. */
+const NO_PROGRAMMES: Programme[] = [];
+
 export function resolveProgrammes(channel: Channel, epg: EpgData | null): Programme[] {
-  if (!epg) return [];
+  if (!epg) return NO_PROGRAMMES;
   const candidates: string[] = [];
   if (channel.tvgId) candidates.push(channel.tvgId);
   // strip quality suffixes like "DAZN 1 720p **" -> "DAZN 1"
@@ -66,5 +69,5 @@ export function resolveProgrammes(channel: Channel, epg: EpgData | null): Progra
     const aliased = epg.aliases[c.toLowerCase()];
     if (aliased && epg.byChannel[aliased]?.length) return epg.byChannel[aliased];
   }
-  return [];
+  return NO_PROGRAMMES;
 }

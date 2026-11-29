@@ -1,4 +1,5 @@
-import { type Group } from "@/lib/playlist.functions";
+import { memo } from "react";
+import { type Channel, type Group } from "@/lib/playlist.functions";
 import { type EpgData } from "@/lib/epg.functions";
 import { ChannelCard } from "./ChannelCard";
 import { resolveProgrammes } from "@/lib/utils";
@@ -6,9 +7,15 @@ import { resolveProgrammes } from "@/lib/utils";
 interface GroupSectionProps {
   group: Group;
   epg: EpgData | null;
+  onOpenChannel: (channel: Channel) => void;
 }
 
-export function GroupSection({ group, epg }: GroupSectionProps) {
+/** Memoized: an unchanged group (same object while the filter settles) is skipped. */
+export const GroupSection = memo(function GroupSection({
+  group,
+  epg,
+  onOpenChannel,
+}: GroupSectionProps) {
   return (
     <section>
       <div className="mb-4 flex items-end justify-between gap-3 border-b border-border pb-3">
@@ -38,9 +45,14 @@ export function GroupSection({ group, epg }: GroupSectionProps) {
       </div>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
         {group.channels.map((c) => (
-          <ChannelCard key={c.id} channel={c} programmes={resolveProgrammes(c, epg)} />
+          <ChannelCard
+            key={c.id}
+            channel={c}
+            programmes={resolveProgrammes(c, epg)}
+            onOpen={onOpenChannel}
+          />
         ))}
       </div>
     </section>
   );
-}
+});

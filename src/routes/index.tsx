@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { getPlaylist, type Group, type PlaylistData } from "@/lib/playlist.functions";
-import { getEpg, type EpgData } from "@/lib/epg.functions";
-import { formatUpdatedAt, groupOptions, startViewTransition } from "@/lib/utils";
+import { getPlaylist, type Channel, type Group, type PlaylistData } from "@/lib/playlist.functions";
+import { type EpgData } from "@/lib/epg.functions";
+import { loadEpg } from "@/lib/epg.client";
+import { formatUpdatedAt, groupOptions, resolveProgrammes, startViewTransition } from "@/lib/utils";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { GroupSection } from "@/components/GroupSection";
 import { LiveDot } from "@/components/LiveDot";
 import { SearchInput } from "@/components/SearchInput";
+import { ChannelScheduleSheet } from "@/components/ChannelScheduleSheet";
 
 export default function Index() {
   const [data, setData] = useState<PlaylistData | null>(null);
@@ -20,7 +22,7 @@ export default function Index() {
     setError(null);
     // The guide is optional and slower (~35 MB): it fills in when ready, a failure
     // only leaves the cards without EPG.
-    void getEpg().then(setEpg, (err) => console.error("Error loading EPG:", err));
+    void loadEpg().then(setEpg, (err) => console.error("Error loading EPG:", err));
     try {
       setData(await getPlaylist());
     } catch (err) {
@@ -35,6 +37,14 @@ export default function Index() {
   }, []);
 
   const [query, setQuery] = useState("");
+  // The input updates at once; filtering the list follows at lower priority.
+  const deferredQuery = useDeferredValue(query);
+  const [selected, setSelected] = useState<Channel | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const openChannel = useCallback((channel: Channel) => {
+    setSelected(channel);
+    setSheetOpen(true);
+  }, []);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   /** Picks a group, or clears the filter when it is already active (null = all). */
   const selectGroup = (name: string | null) =>
@@ -42,7 +52,7 @@ export default function Index() {
 
   const filtered = useMemo<Group[]>(() => {
     if (!data) return [];
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return data.groups
       .filter((g) => (activeGroup ? g.name === activeGroup : true))
       .map((g) => ({
@@ -57,7 +67,7 @@ export default function Index() {
           : g.channels,
       }))
       .filter((g) => g.channels.length > 0);
-  }, [data, query, activeGroup]);
+  }, [data, deferredQuery, activeGroup]);
 
   const visibleCount = filtered.reduce((n, g) => n + g.channels.length, 0);
 
@@ -131,7 +141,7 @@ export default function Index() {
           {data && (
             <div className="space-y-10">
               {filtered.map((g) => (
-                <GroupSection key={g.name} group={g} epg={epg} />
+                <GroupSection key={g.name} group={g} epg={epg} onOpenChannel={openChannel} />
               ))}
               {filtered.length === 0 && (
                 <p className="py-16 text-center text-sm text-muted-foreground">
@@ -142,6 +152,15 @@ export default function Index() {
           )}
         </main>
       </div>
+      {/* One panel for the whole page; keeps the last channel while it animates closed. */}
+      {selected && (
+        <ChannelScheduleSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          channel={selected}
+          programmes={resolveProgrammes(selected, epg)}
+        />
+      )}
     </div>
   );
 }
