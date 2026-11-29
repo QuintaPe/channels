@@ -1,14 +1,13 @@
 import { SignInButton, SignedIn, SignedOut, useUser, UserButton } from "@clerk/clerk-react";
 import { type PlaylistData } from "@/lib/playlist.functions";
-import { startViewTransition } from "@/lib/utils";
 
 interface SidebarProps {
   activeGroup: string | null;
-  setActiveGroup: (group: string | null) => void;
-  data: PlaylistData | undefined;
+  selectGroup: (group: string | null) => void;
+  data: PlaylistData | null;
 }
 
-export function Sidebar({ activeGroup, setActiveGroup, data }: SidebarProps) {
+export function Sidebar({ activeGroup, selectGroup, data }: SidebarProps) {
   const { user } = useUser();
 
   return (
@@ -20,7 +19,7 @@ export function Sidebar({ activeGroup, setActiveGroup, data }: SidebarProps) {
         <nav className="mt-3 space-y-0.5">
           <button
             type="button"
-            onClick={() => startViewTransition(() => setActiveGroup(null))}
+            onClick={() => selectGroup(null)}
             className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
               activeGroup === null
                 ? "bg-secondary text-foreground"
@@ -40,7 +39,7 @@ export function Sidebar({ activeGroup, setActiveGroup, data }: SidebarProps) {
               <button
                 key={g.name}
                 type="button"
-                onClick={() => startViewTransition(() => setActiveGroup(active ? null : g.name))}
+                onClick={() => selectGroup(g.name)}
                 className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
                   active
                     ? "bg-secondary text-foreground"

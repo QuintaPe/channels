@@ -3,9 +3,7 @@ export type Channel = {
   name: string;
   tvgId: string;
   logo: string;
-  group: string;
   acestreamId: string;
-  acestreamUrl: string;
 };
 
 export type Group = {
@@ -15,7 +13,6 @@ export type Group = {
 };
 
 export type PlaylistData = {
-  epgUrls: string[];
   groups: Group[];
   totalChannels: number;
   /** When the publisher generated the list (ISO 8601), if known. */
@@ -23,92 +20,58 @@ export type PlaylistData = {
 };
 
 function attr(line: string, key: string): string {
-  const m = line.match(new RegExp(`${key}="([^"]*)"`));
-  return m ? m[1] : "";
+  return line.match(new RegExp(`${key}="([^"]*)"`))?.[1] ?? "";
 }
 
+/**
+ * Parses /api/playlist: optional `#EXTGRP` lines (group order and logo), then
+ * `#EXTINF` + `acestream://HASH` pairs. Groups keep their first-seen order.
+ */
 export async function getPlaylist(): Promise<PlaylistData> {
   const res = await fetch("/api/playlist", { signal: AbortSignal.timeout(45_000) });
   if (!res.ok) {
     throw new Error(`No se pudo cargar la lista (${res.status})`);
   }
   const generatedAt = res.headers.get("X-Playlist-Generated");
-  const text = await res.text();
-  const lines = text.split(/\r?\n/);
 
-  let epgUrls: string[] = [];
-  const groupLogos = new Map<string, string>();
-  const groupOrder: string[] = [];
-  const channels: Channel[] = [];
+  const groups = new Map<string, Group>();
+  const groupNamed = (name: string) => {
+    let group = groups.get(name);
+    if (!group) groups.set(name, (group = { name, logo: "", channels: [] }));
+    return group;
+  };
 
-  let pending: Channel | null = null;
-  let counter = 0;
+  let pending: { channel: Channel; group: string } | null = null;
+  let totalChannels = 0;
 
-  for (const raw of lines) {
+  for (const raw of (await res.text()).split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line) continue;
-
-    if (line.startsWith("#EXTM3U")) {
-      const tvg = attr(line, "url-tvg");
-      if (tvg)
-        epgUrls = tvg
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
-      continue;
-    }
     if (line.startsWith("#EXTGRP:")) {
-      const g = attr(line, "group-title");
-      const logo = attr(line, "group-logo");
-      if (g && !groupLogos.has(g)) {
-        groupLogos.set(g, logo);
-        groupOrder.push(g);
-      }
-      continue;
-    }
-    if (line.startsWith("#EXTINF")) {
-      const commaIdx = line.indexOf(",");
-      const name = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : "Unknown";
+      const name = attr(line, "group-title");
+      if (name && !groups.has(name)) groupNamed(name).logo = attr(line, "group-logo");
+    } else if (line.startsWith("#EXTINF")) {
+      const comma = line.indexOf(",");
       pending = {
-        id: `c-${counter++}`,
-        name,
-        tvgId: attr(line, "tvg-id"),
-        logo: attr(line, "tvg-logo"),
         group: attr(line, "group-title") || "OTROS",
-        acestreamId: "",
-        acestreamUrl: "",
+        channel: {
+          id: `c-${totalChannels}`,
+          name: comma >= 0 ? line.slice(comma + 1).trim() : "Unknown",
+          tvgId: attr(line, "tvg-id"),
+          logo: attr(line, "tvg-logo"),
+          acestreamId: "",
+        },
       };
-      continue;
-    }
-    if (line.startsWith("acestream://") && pending) {
-      pending.acestreamUrl = line;
-      pending.acestreamId = line.replace("acestream://", "");
-      channels.push(pending);
+    } else if (line.startsWith("acestream://") && pending) {
+      pending.channel.acestreamId = line.slice("acestream://".length);
+      groupNamed(pending.group).channels.push(pending.channel);
+      totalChannels++;
       pending = null;
     }
   }
 
-  const byGroup = new Map<string, Channel[]>();
-  for (const c of channels) {
-    if (!byGroup.has(c.group)) byGroup.set(c.group, []);
-    byGroup.get(c.group)!.push(c);
-  }
-
-  // include any groups that appeared in channels but not in EXTGRP
-  for (const g of byGroup.keys()) {
-    if (!groupLogos.has(g)) {
-      groupLogos.set(g, "");
-      groupOrder.push(g);
-    }
-  }
-
-  const groups: Group[] = groupOrder
-    .filter((g) => byGroup.has(g))
-    .map((g) => ({
-      name: g,
-      logo: groupLogos.get(g) || "",
-      channels: byGroup.get(g) || [],
-    }));
-
-  return { epgUrls, groups, totalChannels: channels.length, generatedAt };
+  return {
+    groups: [...groups.values()].filter((g) => g.channels.length > 0),
+    totalChannels,
+    generatedAt,
+  };
 }

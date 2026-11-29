@@ -5,7 +5,7 @@ import { resolveProgrammes } from "@/lib/utils";
 
 interface GroupSectionProps {
   group: Group;
-  epg: EpgData | undefined;
+  epg: EpgData | null;
   isSignedIn: boolean;
 }
 

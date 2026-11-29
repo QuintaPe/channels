@@ -48,7 +48,12 @@ export function startViewTransition(update: () => void): void {
   else update();
 }
 
-export function resolveProgrammes(channel: Channel, epg: EpgData | undefined): Programme[] {
+/** tvg-id is the clean channel name; the M3U name carries quality tags ("720p *"). */
+export function channelTitle(channel: Channel): string {
+  return channel.tvgId || channel.name;
+}
+
+export function resolveProgrammes(channel: Channel, epg: EpgData | null): Programme[] {
   if (!epg) return [];
   const candidates: string[] = [];
   if (channel.tvgId) candidates.push(channel.tvgId);

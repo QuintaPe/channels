@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { GroupSection } from "@/components/GroupSection";
+import { LiveDot } from "@/components/LiveDot";
 
 export default function Index() {
   const { isSignedIn, isLoaded } = useUser();
@@ -18,23 +19,13 @@ export default function Index() {
   const [error, setError] = useState<Error | null>(null);
 
   const loadData = async (isRefetch = false) => {
-    if (isRefetch) setIsFetching(true);
-    else setIsLoading(true);
+    (isRefetch ? setIsFetching : setIsLoading)(true);
     setError(null);
+    // The guide is optional and slower (~35 MB): it fills in when ready, a failure
+    // only leaves the cards without EPG.
+    void getEpg().then(setEpg, (err) => console.error("Error loading EPG:", err));
     try {
-      const [playlistResult, epgResult] = await Promise.allSettled([getPlaylist(), getEpg()]);
-
-      if (playlistResult.status === "fulfilled") {
-        setData(playlistResult.value);
-      } else {
-        throw playlistResult.reason;
-      }
-
-      if (epgResult.status === "fulfilled") {
-        setEpg(epgResult.value);
-      } else {
-        console.error("Error loading EPG:", epgResult.reason);
-      }
+      setData(await getPlaylist());
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -49,6 +40,9 @@ export default function Index() {
 
   const [query, setQuery] = useState("");
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  /** Picks a group, or clears the filter when it is already active (null = all). */
+  const selectGroup = (name: string | null) =>
+    startViewTransition(() => setActiveGroup((current) => (current === name ? null : name)));
 
   const filtered = useMemo<Group[]>(() => {
     if (!data) return [];
@@ -89,11 +83,7 @@ export default function Index() {
 
       {isLoaded && (
         <div className="mx-auto flex w-full max-w-[1500px] gap-0">
-          <Sidebar
-            activeGroup={activeGroup}
-            setActiveGroup={setActiveGroup}
-            data={data || undefined}
-          />
+          <Sidebar activeGroup={activeGroup} selectGroup={selectGroup} data={data} />
 
           {/* Main */}
           <main className="main-content min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -112,10 +102,7 @@ export default function Index() {
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
               <div>
                 <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-                  </span>
+                  <LiveDot />
                   Lista en directo
                 </div>
                 <h1 className="mt-2 font-display text-[26px] font-semibold tracking-tight text-foreground">
@@ -138,7 +125,7 @@ export default function Index() {
               <div className="-mx-4 mb-6 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
                 <button
                   type="button"
-                  onClick={() => startViewTransition(() => setActiveGroup(null))}
+                  onClick={() => selectGroup(null)}
                   className={`shrink-0 rounded-full border px-3 py-1 text-[12px] transition-colors cursor-pointer ${
                     activeGroup === null
                       ? "border-primary/40 bg-primary/10 text-primary"
@@ -151,11 +138,7 @@ export default function Index() {
                   <button
                     key={g.name}
                     type="button"
-                    onClick={() =>
-                      startViewTransition(() =>
-                        setActiveGroup((c) => (c === g.name ? null : g.name)),
-                      )
-                    }
+                    onClick={() => selectGroup(g.name)}
                     className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[12px] transition-colors cursor-pointer ${
                       activeGroup === g.name
                         ? "border-primary/40 bg-primary/10 text-primary"
@@ -185,12 +168,7 @@ export default function Index() {
             {data && (
               <div className="space-y-10">
                 {filtered.map((g) => (
-                  <GroupSection
-                    key={g.name}
-                    group={g}
-                    epg={epg || undefined}
-                    isSignedIn={isSignedIn ?? false}
-                  />
+                  <GroupSection key={g.name} group={g} epg={epg} isSignedIn={isSignedIn ?? false} />
                 ))}
                 {filtered.length === 0 && (
                   <p className="py-16 text-center text-sm text-muted-foreground">

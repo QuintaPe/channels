@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Tv } from "lucide-react";
+import { X } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -9,14 +9,15 @@ import {
 } from "@/components/ui/sheet";
 import { type Channel } from "@/lib/playlist.functions";
 import { type Programme } from "@/lib/epg.functions";
-import { formatDayLabel, formatTime } from "@/lib/utils";
+import { channelTitle, formatDayLabel, formatTime } from "@/lib/utils";
+import { ChannelLogo } from "./ChannelLogo";
+import { LiveDot } from "./LiveDot";
 
 interface ChannelScheduleSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   channel: Channel;
   programmes: Programme[];
-  title: string;
 }
 
 export function ChannelScheduleSheet({
@@ -24,7 +25,6 @@ export function ChannelScheduleSheet({
   onOpenChange,
   channel,
   programmes,
-  title,
 }: ChannelScheduleSheetProps) {
   const [now, setNow] = useState(() => Date.now());
 
@@ -52,22 +52,17 @@ export function ChannelScheduleSheet({
         {/* ── Sticky header ── */}
         <div className="shrink-0 border-b border-border bg-background px-5 py-4">
           <div className="flex items-center gap-3">
-            {/* Logo */}
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary">
-              {channel.logo ? (
-                <img
-                  src={channel.logo}
-                  alt={channel.name}
-                  className="h-full w-full object-contain p-1"
-                />
-              ) : (
-                <Tv className="h-5 w-5 text-muted-foreground" />
-              )}
-            </div>
+            <ChannelLogo
+              src={channel.logo}
+              alt={channel.name}
+              className="rounded-lg bg-secondary"
+            />
 
             {/* Title */}
             <div className="min-w-0 flex-1">
-              <SheetTitle className="truncate text-[15px] leading-tight">{title}</SheetTitle>
+              <SheetTitle className="truncate text-[15px] leading-tight">
+                {channelTitle(channel)}
+              </SheetTitle>
               <SheetDescription className="truncate text-[12px]">{channel.name}</SheetDescription>
             </div>
 
@@ -107,10 +102,7 @@ export function ChannelScheduleSheet({
                         </span>
                         {live && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                            <span className="relative flex h-1.5 w-1.5">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-                            </span>
+                            <LiveDot />
                             En directo
                           </span>
                         )}

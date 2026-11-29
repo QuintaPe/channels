@@ -1,8 +1,10 @@
 const EPG_URL =
   "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/refs/heads/master/guiatv.xml";
 
+/** Only programmes that end after now and start within this window are kept. */
+const WINDOW_MS = 48 * 3600 * 1000;
+
 export type Programme = {
-  channel: string;
   start: number; // epoch ms
   stop: number;
   title: string;
@@ -10,11 +12,10 @@ export type Programme = {
 };
 
 export type EpgData = {
-  // tvg-id (or normalized display-name) -> programmes (now/next), sorted by start asc
+  /** XMLTV channel id -> programmes sorted by start. */
   byChannel: Record<string, Programme[]>;
-  // alias map: lowercased display-name -> canonical channel id
+  /** Lowercased channel id or display-name -> XMLTV channel id. */
   aliases: Record<string, string>;
-  fetchedAt: number;
 };
 
 function parseXmltvTime(s: string): number {
@@ -22,8 +23,7 @@ function parseXmltvTime(s: string): number {
   const m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-]\d{2})(\d{2}))?/);
   if (!m) return 0;
   const [, Y, Mo, D, H, Mi, S, oh, om] = m;
-  const iso = `${Y}-${Mo}-${D}T${H}:${Mi}:${S}${oh ? `${oh}:${om}` : "Z"}`;
-  const t = Date.parse(iso);
+  const t = Date.parse(`${Y}-${Mo}-${D}T${H}:${Mi}:${S}${oh ? `${oh}:${om}` : "Z"}`);
   return Number.isNaN(t) ? 0 : t;
 }
 
@@ -42,83 +42,68 @@ function inner(block: string, tag: string): string {
   return m ? decodeEntities(m[1].trim()) : "";
 }
 
+/**
+ * Removes every complete `<tag ...>...</tag>` element from the start of `buf`
+ * up to the last closing tag, passing each one to `onBlock`. Returns the rest
+ * (an element that has not finished downloading yet).
+ */
+function drainBlocks(buf: string, tag: string, onBlock: (block: string) => void): string {
+  const close = `</${tag}>`;
+  let end: number;
+  while ((end = buf.indexOf(close)) !== -1) {
+    const start = buf.lastIndexOf(`<${tag} `, end);
+    if (start !== -1) onBlock(buf.slice(start, end + close.length));
+    buf = buf.slice(end + close.length);
+  }
+  return buf;
+}
+
+/** Streams the XMLTV guide so the ~35 MB file is never held in memory at once. */
 export async function getEpg(): Promise<EpgData> {
-  const res = await fetch(EPG_URL, {
-    headers: { accept: "*/*" },
-  });
+  const res = await fetch(EPG_URL);
   if (!res.ok || !res.body) {
     throw new Error(`Failed to fetch EPG: ${res.status}`);
   }
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buf = "";
-
   const now = Date.now();
-  const cutoff = now + 48 * 3600 * 1000; // next 48h
+  const cutoff = now + WINDOW_MS;
   const byChannel: Record<string, Programme[]> = {};
   const aliases: Record<string, string> = {};
 
-  while (true) {
+  const onChannel = (block: string) => {
+    const id = block.match(/<channel\s+id="([^"]+)"/)?.[1];
+    if (!id) return;
+    aliases[id.toLowerCase()] = id;
+    for (const m of block.matchAll(/<display-name[^>]*>([\s\S]*?)<\/display-name>/g)) {
+      const name = decodeEntities(m[1].trim()).toLowerCase();
+      if (name && !aliases[name]) aliases[name] = id;
+    }
+  };
+
+  const onProgramme = (block: string) => {
+    const head = block.match(/<programme\s+start="([^"]+)"\s+stop="([^"]+)"\s+channel="([^"]+)"/);
+    if (!head) return;
+    const start = parseXmltvTime(head[1]);
+    const stop = parseXmltvTime(head[2]);
+    if (!start || !stop || stop <= now || start >= cutoff) return;
+    (byChannel[decodeEntities(head[3])] ||= []).push({
+      start,
+      stop,
+      title: inner(block, "title"),
+      desc: inner(block, "desc"),
+    });
+  };
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  for (;;) {
     const { value, done } = await reader.read();
     if (value) buf += decoder.decode(value, { stream: !done });
-
-    // Extract channel aliases
-    let cIdx: number;
-    while ((cIdx = buf.indexOf("</channel>")) !== -1) {
-      const start = buf.lastIndexOf("<channel ", cIdx);
-      if (start === -1) {
-        buf = buf.slice(cIdx + "</channel>".length);
-        continue;
-      }
-      const block = buf.slice(start, cIdx + "</channel>".length);
-      const idMatch = block.match(/<channel\s+id="([^"]+)"/);
-      if (idMatch) {
-        const id = idMatch[1];
-        aliases[id.toLowerCase()] = id;
-        const nameRegex = /<display-name[^>]*>([\s\S]*?)<\/display-name>/g;
-        let nm: RegExpExecArray | null;
-        while ((nm = nameRegex.exec(block)) !== null) {
-          const name = decodeEntities(nm[1].trim()).toLowerCase();
-          if (name && !aliases[name]) aliases[name] = id;
-        }
-      }
-      buf = buf.slice(cIdx + "</channel>".length);
-    }
-
-    // Extract programmes
-    let pIdx: number;
-    while ((pIdx = buf.indexOf("</programme>")) !== -1) {
-      const startTag = buf.lastIndexOf("<programme ", pIdx);
-      if (startTag === -1) {
-        buf = buf.slice(pIdx + "</programme>".length);
-        continue;
-      }
-      const block = buf.slice(startTag, pIdx + "</programme>".length);
-      buf = buf.slice(pIdx + "</programme>".length);
-
-      const head = block.match(/<programme\s+start="([^"]+)"\s+stop="([^"]+)"\s+channel="([^"]+)"/);
-      if (!head) continue;
-      const start = parseXmltvTime(head[1]);
-      const stop = parseXmltvTime(head[2]);
-      if (!start || !stop) continue;
-      if (stop <= now || start >= cutoff) continue;
-
-      const channel = decodeEntities(head[3]);
-      const title = inner(block, "title");
-      const desc = inner(block, "desc");
-
-      const prog: Programme = { channel, start, stop, title, desc };
-      (byChannel[channel] ||= []).push(prog);
-    }
-
+    buf = drainBlocks(drainBlocks(buf, "channel", onChannel), "programme", onProgramme);
     if (done) break;
   }
 
-  // Sort programmes per channel
-  for (const k of Object.keys(byChannel)) {
-    byChannel[k].sort((a, b) => a.start - b.start);
-  }
-
-  return { byChannel, aliases, fetchedAt: now };
+  for (const list of Object.values(byChannel)) list.sort((a, b) => a.start - b.start);
+  return { byChannel, aliases };
 }

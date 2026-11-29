@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { type Programme } from "@/lib/epg.functions";
 import { formatTime } from "@/lib/utils";
+import { LiveDot } from "./LiveDot";
 
 interface EpgBlockProps {
   programmes: Programme[];
@@ -36,10 +37,7 @@ export function EpgBlock({ programmes }: EpgBlockProps) {
         <div>
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-              </span>
+              <LiveDot />
               En directo
             </span>
             <span className="text-[10px] text-muted-foreground">
