@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Check, Copy, Tv, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { type Channel } from "@/lib/playlist.functions";
 import { type Programme } from "@/lib/epg.functions";
 import { EpgBlock } from "./EpgBlock";

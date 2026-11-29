@@ -48,7 +48,7 @@ export function ChannelScheduleSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {/* p-0 so we control all spacing; flex flex-col so header + body stack correctly */}
-      <SheetContent side="right" className="flex flex-col !p-0 w-full sm:max-w-md">
+      <SheetContent className="flex flex-col !p-0 w-full sm:max-w-md">
         {/* ── Sticky header ── */}
         <div className="shrink-0 border-b border-border bg-background px-5 py-4">
           <div className="flex items-center gap-3">

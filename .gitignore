@@ -12,15 +12,7 @@ dist
 dist-ssr
 .env
 .vercel
-.output
-.vinxi
-.tanstack/**
-.nitro
 *.local
-
-# Wrangler / Cloudflare
-.wrangler/
-.dev.vars
 
 # Editor directories and files
 .vscode/*

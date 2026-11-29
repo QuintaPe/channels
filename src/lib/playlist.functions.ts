@@ -1,7 +1,3 @@
-import { fetchM3uManifest, fetchM3uRaw } from "@/lib/playlist.ipns";
-
-export { fetchM3uManifest, fetchM3uRaw };
-
 export type Channel = {
   id: string;
   name: string;

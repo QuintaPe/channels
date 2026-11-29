@@ -42,13 +42,10 @@ export function formatDayLabel(t: number): string {
   return d.toLocaleDateString([], { weekday: "long", day: "2-digit", month: "short" });
 }
 
-export function slug(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+/** Runs a state update inside a View Transition when the browser supports it. */
+export function startViewTransition(update: () => void): void {
+  if (document.startViewTransition) document.startViewTransition(update);
+  else update();
 }
 
 export function resolveProgrammes(channel: Channel, epg: EpgData | undefined): Programme[] {

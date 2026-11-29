@@ -1,7 +1,7 @@
 import { type Group } from "@/lib/playlist.functions";
 import { type EpgData } from "@/lib/epg.functions";
 import { ChannelCard } from "./ChannelCard";
-import { resolveProgrammes, slug } from "@/lib/utils";
+import { resolveProgrammes } from "@/lib/utils";
 
 interface GroupSectionProps {
   group: Group;
@@ -11,7 +11,7 @@ interface GroupSectionProps {
 
 export function GroupSection({ group, epg, isSignedIn }: GroupSectionProps) {
   return (
-    <section id={`group-${slug(group.name)}`} className="scroll-mt-24">
+    <section>
       <div className="mb-4 flex items-end justify-between gap-3 border-b border-border pb-3">
         <div className="flex items-center gap-3">
           {group.logo ? (

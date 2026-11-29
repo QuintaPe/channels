@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { startViewTransition } from "@/hooks/useViewTransition";
-import { Search, Loader2, CalendarDays } from "lucide-react";
-import { useUser, useAuth } from "@clerk/clerk-react";
+import { Search, Loader2 } from "lucide-react";
+import { useUser } from "@clerk/clerk-react";
 import { getPlaylist, type Group, type PlaylistData } from "@/lib/playlist.functions";
 import { getEpg, type EpgData } from "@/lib/epg.functions";
-import { formatUpdatedAt } from "@/lib/utils";
+import { formatUpdatedAt, startViewTransition } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
@@ -179,7 +178,7 @@ export default function Index() {
             {error && (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-5 text-sm">
                 <p className="font-semibold text-destructive">No se pudo cargar la lista.</p>
-                <p className="mt-1 text-muted-foreground">{(error as Error).message}</p>
+                <p className="mt-1 text-muted-foreground">{error.message}</p>
               </div>
             )}
 

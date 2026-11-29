@@ -1,7 +1,6 @@
 import { Search, RefreshCw } from "lucide-react";
 import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 interface HeaderProps {
   query: string;
@@ -15,11 +14,7 @@ export function Header({ query, setQuery, refetch, isFetching }: HeaderProps) {
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="flex h-14 items-center gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <img
-            src="/favicon.svg"
-            alt=""
-            className="h-7 w-7 rounded-md ring-1 ring-primary/30"
-          />
+          <img src="/favicon.svg" alt="" className="h-7 w-7 rounded-md ring-1 ring-primary/30" />
           <p className="font-display text-[13px] font-semibold tracking-tight text-foreground">
             SportStream
           </p>
@@ -35,16 +30,15 @@ export function Header({ query, setQuery, refetch, isFetching }: HeaderProps) {
               className="h-9 w-80 border-border bg-secondary/60 pl-8 text-[13px] placeholder:text-muted-foreground/60"
             />
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => refetch()}
+          <button
+            type="button"
+            onClick={refetch}
             disabled={isFetching}
-            className="h-9 gap-2 text-[12px]"
+            className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-[12px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Actualizar</span>
-          </Button>
+          </button>
           <div className="lg:hidden">
             <SignedIn>
               <UserButton

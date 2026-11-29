@@ -1,73 +1,17 @@
-/** Gateways that serve elcano.top HTML with CORS (no backend proxy needed). */
-const ELCANO_SCRAPE_URLS = [
-  "https://elcano-top.ipns.dweb.link/",
-  "https://dweb.link/ipns/elcano-top/",
-];
-
-/**
- * IPNS key that actually serves the playlist files (found via elcano.top's
- * "Enlaces útiles" section). elcano.top's own DNSLink can go stale/offline
- * independently of this key.
- */
+/** IPNS key that serves the playlist files (listed in elcano.top's "Enlaces útiles"). */
 const IPNS_KEY = "k51qzi5uqu5di462t7j4vu4akwfhvtjhy88qbupktvoacqfqe9uforjvhyi4wr";
 
 /**
- * ipfs.io / dweb.link (and w3s.link, nftstorage.link) are moving to a service
- * worker gateway only and answer plain fetches with 429 (Sunset 2026-09-21).
+ * ipfs.io / dweb.link (and w3s.link, nftstorage.link) only serve a service
+ * worker gateway now and answer plain fetches with 429 (Sunset 2026-09-21).
  * So we resolve the IPNS name ourselves through delegated routing and download
  * the file by CID from gateways that still serve plain HTTP.
  */
 const DELEGATED_ROUTING_IPNS_URL = "https://delegated-ipfs.dev/routing/v1/ipns";
 const CID_GATEWAYS = ["https://ipfs.filebase.io/ipfs", "https://gateway.pinata.cloud/ipfs"];
 
-/** Legacy public gateways: kept as a last resort in case they come back. */
-const KNOWN_IPNS_BASE_URLS = [
-  `https://${IPNS_KEY}.ipns.dweb.link`,
-  `https://ipfs.io/ipns/${IPNS_KEY}`,
-];
-
 /** Last good content per file, so a warm instance survives a gateway outage. */
 const lastGood = new Map<string, string>();
-
-function parseIpnsBaseUrlFromElcanoHtml(html: string): string | null {
-  const section = html.match(
-    /<h2[^>]*>[\s\S]*?Enlaces útiles[\s\S]*?<\/h2>\s*<ul[^>]*>([\s\S]*?)<\/ul>/i,
-  );
-  if (!section) return null;
-
-  const href = section[1].match(/<a[^>]+href="([^"]+)"/i)?.[1]?.trim();
-  if (!href) return null;
-
-  return href.replace(/\/$/, "");
-}
-
-async function scrapeIpnsBaseUrl(): Promise<string | null> {
-  for (const url of ELCANO_SCRAPE_URLS) {
-    try {
-      const res = await fetch(url, {
-        headers: { accept: "text/html,*/*" },
-        redirect: "follow",
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!res.ok) continue;
-
-      const html = await res.text();
-      const baseUrl = parseIpnsBaseUrlFromElcanoHtml(html);
-      if (baseUrl) return baseUrl;
-    } catch {
-      // try next gateway
-    }
-  }
-  return null;
-}
-
-async function resolveIpnsBaseUrl(): Promise<string> {
-  const baseUrl = await scrapeIpnsBaseUrl();
-  if (!baseUrl) {
-    throw new Error("No se pudo descargar la lista: las gateways IPFS no responden");
-  }
-  return baseUrl;
-}
 
 type Validator = (text: string) => boolean;
 
@@ -139,28 +83,11 @@ function resolveIpnsCid(): Promise<string> {
   return promise;
 }
 
-async function fetchViaResolvedCid(path: string, isValid: Validator): Promise<string> {
+async function fetchIpnsFileUncached(path: string, isValid: Validator): Promise<string> {
   const cid = await resolveIpnsCid();
   return Promise.any(
     CID_GATEWAYS.map((gateway) => fetchFromBaseUrl(`${gateway}/${cid}`, path, isValid)),
   );
-}
-
-async function fetchIpnsFileUncached(path: string, isValid: Validator): Promise<string> {
-  try {
-    return await fetchViaResolvedCid(path, isValid);
-  } catch {
-    // fall through to the legacy gateways
-  }
-  for (const baseUrl of KNOWN_IPNS_BASE_URLS) {
-    try {
-      return await fetchFromBaseUrl(baseUrl, path, isValid);
-    } catch {
-      // try next known base, then fall back to scraping elcano.top
-    }
-  }
-  const baseUrl = await resolveIpnsBaseUrl();
-  return fetchFromBaseUrl(baseUrl, path, isValid);
 }
 
 async function fetchIpnsFile(path: string, isValid: Validator = isM3u): Promise<string> {
@@ -196,26 +123,22 @@ function applyPid(text: string, pid?: string): string {
   );
 }
 
-function applyStreamOptions(text: string, options: StreamUrlOptions): string {
-  return applyPid(applyHostOverride(text, options.ip), options.pid);
-}
-
 export interface StreamUrlOptions {
   ip?: string;
   pid?: string;
 }
 
-/**
- * Fetches the raw M3U content without any transformations
- */
+function applyStreamOptions(text: string, options: StreamUrlOptions): string {
+  return applyPid(applyHostOverride(text, options.ip), options.pid);
+}
+
+/** The M3U with getstream links (MPEG-TS). */
 export async function fetchM3uRaw(options: StreamUrlOptions = {}): Promise<string> {
   const text = await fetchIpnsFile("hashes.m3u");
   return applyStreamOptions(text, options);
 }
 
-/**
- * Fetches the M3U manifest and replaces all "getstream" URLs with "manifest.m3u8"
- */
+/** The same M3U with manifest.m3u8 links (HLS). */
 export async function fetchM3uManifest(options: StreamUrlOptions = {}): Promise<string> {
   const text = (await fetchIpnsFile("hashes.m3u")).replace(/getstream/g, "manifest.m3u8");
   return applyStreamOptions(text, options);
